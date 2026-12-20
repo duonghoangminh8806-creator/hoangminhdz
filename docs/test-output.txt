@@ -1,0 +1,652 @@
+TAP version 13
+# Subtest: HTTP 429 retains Retry-After for caller backoff
+ok 1 - HTTP 429 retains Retry-After for caller backoff
+  ---
+  duration_ms: 27.585194
+  type: 'test'
+  ...
+# Subtest: HTTP access failure and server failure give explicit messages
+ok 2 - HTTP access failure and server failure give explicit messages
+  ---
+  duration_ms: 0.550563
+  type: 'test'
+  ...
+# Subtest: invalid JSON and API error objects are rejected
+ok 3 - invalid JSON and API error objects are rejected
+  ---
+  duration_ms: 1.363893
+  type: 'test'
+  ...
+# Subtest: network failure is not confused with invalid city
+ok 4 - network failure is not confused with invalid city
+  ---
+  duration_ms: 0.379159
+  type: 'test'
+  ...
+# Subtest: request timeout aborts fetch and provides a recoverable error
+ok 5 - request timeout aborts fetch and provides a recoverable error
+  ---
+  duration_ms: 10.362046
+  type: 'test'
+  ...
+# Subtest: caller cancellation stays AbortError instead of a user-facing error
+ok 6 - caller cancellation stays AbortError instead of a user-facing error
+  ---
+  duration_ms: 1.520844
+  type: 'test'
+  ...
+# Subtest: city search encodes query and rejects nonexistent cities
+ok 7 - city search encodes query and rejects nonexistent cities
+  ---
+  duration_ms: 0.950606
+  type: 'test'
+  ...
+# Subtest: weather and AQI are initiated concurrently using Promise.all
+ok 8 - weather and AQI are initiated concurrently using Promise.all
+  ---
+  duration_ms: 18.927829
+  type: 'test'
+  ...
+# Subtest: AQI outage preserves the successful weather response
+ok 9 - AQI outage preserves the successful weather response
+  ---
+  duration_ms: 1.257495
+  type: 'test'
+  ...
+# Subtest: malformed weather is a failure even if HTTP was successful
+ok 10 - malformed weather is a failure even if HTTP was successful
+  ---
+  duration_ms: 0.750484
+  type: 'test'
+  ...
+# Subtest: geolocation denial explains how to continue with city search
+ok 11 - geolocation denial explains how to continue with city search
+  ---
+  duration_ms: 0.245698
+  type: 'test'
+  ...
+# Subtest: geolocation requires a secure context
+ok 12 - geolocation requires a secure context
+  ---
+  duration_ms: 0.124433
+  type: 'test'
+  ...
+# Subtest: distinguishes offline vs online network failure, server 5xx, and JSON parse error
+ok 13 - distinguishes offline vs online network failure, server 5xx, and JSON parse error
+  ---
+  duration_ms: 0.904376
+  type: 'test'
+  ...
+# Subtest: direct AbortError from fetch stays AbortError without creating an AppError
+ok 14 - direct AbortError from fetch stays AbortError without creating an AppError
+  ---
+  duration_ms: 0.185793
+  type: 'test'
+  ...
+# Subtest: dashboard requests the hourly fields needed by the voice briefing and returns airHourly
+ok 15 - dashboard requests the hourly fields needed by the voice briefing and returns airHourly
+  ---
+  duration_ms: 2.328298
+  type: 'test'
+  ...
+# Subtest: AQI outage leaves airHourly as nulls instead of failing
+ok 16 - AQI outage leaves airHourly as nulls instead of failing
+  ---
+  duration_ms: 0.698887
+  type: 'test'
+  ...
+# Subtest: auto-speak is OFF by default and only persists when the user enables it (FIX-01)
+ok 17 - auto-speak is OFF by default and only persists when the user enables it (FIX-01)
+  ---
+  duration_ms: 0.918947
+  type: 'test'
+  ...
+# Subtest: malformed or blocked voice settings fall back to safe defaults
+ok 18 - malformed or blocked voice settings fall back to safe defaults
+  ---
+  duration_ms: 0.693625
+  type: 'test'
+  ...
+# Subtest: age profile boundaries are closed: 11/12 and 59/60
+ok 19 - age profile boundaries are closed: 11/12 and 59/60
+  ---
+  duration_ms: 0.118076
+  type: 'test'
+  ...
+# Subtest: clear mild weather is good for adults
+ok 20 - clear mild weather is good for adults
+  ---
+  duration_ms: 0.374303
+  type: 'test'
+  ...
+# Subtest: null AQI and PM2.5 never produce a false "safe" verdict (FIX-03)
+ok 21 - null AQI and PM2.5 never produce a false "safe" verdict (FIX-03)
+  ---
+  duration_ms: 13.034384
+  type: 'test'
+  ...
+# Subtest: missing PM2.5 alone keeps the AQI verdict but is reported
+ok 22 - missing PM2.5 alone keeps the AQI verdict but is reported
+  ---
+  duration_ms: 0.112587
+  type: 'test'
+  ...
+# Subtest: a real caution outranks an unknown axis (max severity)
+ok 23 - a real caution outranks an unknown axis (max severity)
+  ---
+  duration_ms: 0.156311
+  type: 'test'
+  ...
+# Subtest: cold tiers use apparent temperature with closed boundaries
+ok 24 - cold tiers use apparent temperature with closed boundaries
+  ---
+  duration_ms: 0.184609
+  type: 'test'
+  ...
+# Subtest: heat thresholds differ between adult and sensitive groups
+ok 25 - heat thresholds differ between adult and sensitive groups
+  ---
+  duration_ms: 0.237484
+  type: 'test'
+  ...
+# Subtest: sensitive flag tightens air thresholds regardless of age profile
+ok 26 - sensitive flag tightens air thresholds regardless of age profile
+  ---
+  duration_ms: 0.267279
+  type: 'test'
+  ...
+# Subtest: thunderstorm, heavy rain and snow are bad for every profile
+ok 27 - thunderstorm, heavy rain and snow are bad for every profile
+  ---
+  duration_ms: 0.146724
+  type: 'test'
+  ...
+# Subtest: at most two reasons are kept, ordered by safety priority
+ok 28 - at most two reasons are kept, ordered by safety priority
+  ---
+  duration_ms: 0.082564
+  type: 'test'
+  ...
+# Subtest: gust threshold is stricter for strict profiles
+ok 29 - gust threshold is stricter for strict profiles
+  ---
+  duration_ms: 0.11273
+  type: 'test'
+  ...
+# Subtest: threshold verdict is identical in C and F; only the spoken text changes
+ok 30 - threshold verdict is identical in C and F; only the spoken text changes
+  ---
+  duration_ms: 1.122234
+  type: 'test'
+  ...
+# Subtest: 37°F-equivalent value is not mistaken for freezing: heat uses raw Celsius
+ok 31 - 37°F-equivalent value is not mistaken for freezing: heat uses raw Celsius
+  ---
+  duration_ms: 1.099257
+  type: 'test'
+  ...
+# Subtest: briefing follows inverted-pyramid order and drops the year when spoken
+ok 32 - briefing follows inverted-pyramid order and drops the year when spoken
+  ---
+  duration_ms: 1.964538
+  type: 'test'
+  ...
+# Subtest: US AQI is never called a dust index and PM2.5 is read with its unit
+ok 33 - US AQI is never called a dust index and PM2.5 is read with its unit
+  ---
+  duration_ms: 0.698706
+  type: 'test'
+  ...
+# Subtest: concise mode drops the PM2.5 number; missing PM2.5 says so explicitly
+ok 34 - concise mode drops the PM2.5 number; missing PM2.5 says so explicitly
+  ---
+  duration_ms: 1.184367
+  type: 'test'
+  ...
+# Subtest: stale cache warning leads the briefing with the data age from the API timestamp (FIX-05)
+ok 35 - stale cache warning leads the briefing with the data age from the API timestamp (FIX-05)
+  ---
+  duration_ms: 1.309406
+  type: 'test'
+  ...
+# Subtest: geolocation fallback is announced at the start of the briefing (FIX-06)
+ok 36 - geolocation fallback is announced at the start of the briefing (FIX-06)
+  ---
+  duration_ms: 1.198699
+  type: 'test'
+  ...
+# Subtest: humidity labels and AQI words use plain Vietnamese
+ok 37 - humidity labels and AQI words use plain Vietnamese
+  ---
+  duration_ms: 0.098149
+  type: 'test'
+  ...
+# Subtest: date label and data age helpers
+ok 38 - date label and data age helpers
+  ---
+  duration_ms: 0.106026
+  type: 'test'
+  ...
+# Subtest: slices 1-4 read the requested part only
+ok 39 - slices 1-4 read the requested part only
+  ---
+  duration_ms: 1.071921
+  type: 'test'
+  ...
+# Subtest: findBestWindow picks the cleanest daytime window
+ok 40 - findBestWindow picks the cleanest daytime window
+  ---
+  duration_ms: 1.331997
+  type: 'test'
+  ...
+# Subtest: findBestWindow stays inside 06:00-21:00 and handles missing data
+ok 41 - findBestWindow stays inside 06:00-21:00 and handles missing data
+  ---
+  duration_ms: 0.553447
+  type: 'test'
+  ...
+# Subtest: sensitive flag changes which window wins and bad windows are not recommended
+ok 42 - sensitive flag changes which window wins and bad windows are not recommended
+  ---
+  duration_ms: 0.858097
+  type: 'test'
+  ...
+# Subtest: yesterday comparison adds a sentence only when the difference matters
+ok 43 - yesterday comparison adds a sentence only when the difference matters
+  ---
+  duration_ms: 0.10537
+  type: 'test'
+  ...
+# Subtest: snapshot and yesterday key behave across month and year boundaries
+ok 44 - snapshot and yesterday key behave across month and year boundaries
+  ---
+  duration_ms: 1.017869
+  type: 'test'
+  ...
+# Subtest: briefing appends the comparison only when a snapshot of yesterday exists
+ok 45 - briefing appends the comparison only when a snapshot of yesterday exists
+  ---
+  duration_ms: 1.834258
+  type: 'test'
+  ...
+# Subtest: long text is split into short ordered sentences
+ok 46 - long text is split into short ordered sentences
+  ---
+  duration_ms: 0.347186
+  type: 'test'
+  ...
+# Subtest: share text is 2-4 short lines tailored to the profile
+ok 47 - share text is 2-4 short lines tailored to the profile
+  ---
+  duration_ms: 0.478889
+  type: 'test'
+  ...
+# Subtest: speaker queues short utterances in vi-VN and only cancels on explicit speak/stop (FIX-07)
+ok 48 - speaker queues short utterances in vi-VN and only cancels on explicit speak/stop (FIX-07)
+  ---
+  duration_ms: 0.431768
+  type: 'test'
+  ...
+# Subtest: speaker reports missing vi-VN voice, unknown voice list and lack of support
+ok 49 - speaker reports missing vi-VN voice, unknown voice list and lack of support
+  ---
+  duration_ms: 0.103926
+  type: 'test'
+  ...
+# Subtest: an interrupted utterance from an older read does not flip state
+ok 50 - an interrupted utterance from an older read does not flip state
+  ---
+  duration_ms: 0.113649
+  type: 'test'
+  ...
+# Subtest: reminder fires once per day inside its window only
+ok 51 - reminder fires once per day inside its window only
+  ---
+  duration_ms: 0.194431
+  type: 'test'
+  ...
+# Subtest: null, strings and NaN are not measurements
+ok 52 - null, strings and NaN are not measurements
+  ---
+  duration_ms: 0.729599
+  type: 'test'
+  ...
+# Subtest: temperature conversion preserves zero, negatives and missing data
+ok 53 - temperature conversion preserves zero, negatives and missing data
+  ---
+  duration_ms: 0.15122
+  type: 'test'
+  ...
+# Subtest: coordinates respect both geographic bounds and data types
+ok 54 - coordinates respect both geographic bounds and data types
+  ---
+  duration_ms: 0.121408
+  type: 'test'
+  ...
+# Subtest: all US AQI boundaries and unavailable values
+ok 55 - all US AQI boundaries and unavailable values
+  ---
+  duration_ms: 0.2084
+  type: 'test'
+  ...
+# Subtest: sun, rain, snow, night and unknown WMO codes select usable themes
+ok 56 - sun, rain, snow, night and unknown WMO codes select usable themes
+  ---
+  duration_ms: 0.18401
+  type: 'test'
+  ...
+# Subtest: hourly window starts in the future and contains exactly 24 instants
+ok 57 - hourly window starts in the future and contains exactly 24 instants
+  ---
+  duration_ms: 0.470573
+  type: 'test'
+  ...
+# Subtest: missing hourly measurements remain null rather than zero
+ok 58 - missing hourly measurements remain null rather than zero
+  ---
+  duration_ms: 0.195055
+  type: 'test'
+  ...
+# Subtest: short or malformed hourly series are rejected
+ok 59 - short or malformed hourly series are rejected
+  ---
+  duration_ms: 0.173117
+  type: 'test'
+  ...
+# Subtest: weather response requires forecast and valid timezone
+ok 60 - weather response requires forecast and valid timezone
+  ---
+  duration_ms: 10.291336
+  type: 'test'
+  ...
+# Subtest: AQI uses latest non-future hour and preserves absent pollutants
+ok 61 - AQI uses latest non-future hour and preserves absent pollutants
+  ---
+  duration_ms: 0.347391
+  type: 'test'
+  ...
+# Subtest: stale AQI and all-future AQI are rejected
+ok 62 - stale AQI and all-future AQI are rejected
+  ---
+  duration_ms: 0.177386
+  type: 'test'
+  ...
+# Subtest: location time uses destination timezone including daylight saving
+ok 63 - location time uses destination timezone including daylight saving
+  ---
+  duration_ms: 0.488644
+  type: 'test'
+  ...
+# Subtest: hourly window carries apparent temperature, rain, code and wind; absent fields are null
+ok 64 - hourly window carries apparent temperature, rain, code and wind; absent fields are null
+  ---
+  duration_ms: 0.302146
+  type: 'test'
+  ...
+# Subtest: hourly air is aligned to weather hours and missing hours stay null
+ok 65 - hourly air is aligned to weather hours and missing hours stay null
+  ---
+  duration_ms: 0.846863
+  type: 'test'
+  ...
+# Subtest: default buckets without sun data: day 07:00-16:59, dusk 05:00-06:59 and 17:00-18:59, night otherwise
+ok 66 - default buckets without sun data: day 07:00-16:59, dusk 05:00-06:59 and 17:00-18:59, night otherwise
+  ---
+  duration_ms: 1.450228
+  type: 'test'
+  ...
+# Subtest: sunrise and sunset drive the buckets with a one-hour dusk margin
+ok 67 - sunrise and sunset drive the buckets with a one-hour dusk margin
+  ---
+  duration_ms: 1.586392
+  type: 'test'
+  ...
+# Subtest: buckets follow the city timezone, not the device timezone
+ok 68 - buckets follow the city timezone, not the device timezone
+  ---
+  duration_ms: 0.323308
+  type: 'test'
+  ...
+# Subtest: stale sunrise/sunset from a cached day still bucket by time of day
+ok 69 - stale sunrise/sunset from a cached day still bucket by time of day
+  ---
+  duration_ms: 0.376471
+  type: 'test'
+  ...
+# Subtest: invalid or absurd inputs fall back safely
+ok 70 - invalid or absurd inputs fall back safely
+  ---
+  duration_ms: 0.343308
+  type: 'test'
+  ...
+# Subtest: temperature color is a blue-teal-amber ramp, clamped, with a lighter dark-surface variant
+ok 71 - temperature color is a blue-teal-amber ramp, clamped, with a lighter dark-surface variant
+  ---
+  duration_ms: 0.402701
+  type: 'test'
+  ...
+# Subtest: NOTICE_CONFIG defines priority, role, ariaLive, and soundEnabled cleanly
+ok 72 - NOTICE_CONFIG defines priority, role, ariaLive, and soundEnabled cleanly
+  ---
+  duration_ms: 0.595591
+  type: 'test'
+  ...
+# Subtest: notification settings default to off and do not touch cache or unit keys
+ok 73 - notification settings default to off and do not touch cache or unit keys
+  ---
+  duration_ms: 1.405448
+  type: 'test'
+  ...
+# Subtest: corrupt or blocked notification storage falls back safely to sound disabled
+ok 74 - corrupt or blocked notification storage falls back safely to sound disabled
+  ---
+  duration_ms: 0.146314
+  type: 'test'
+  ...
+# Subtest: sound disabled prevents audio playback for alerts and test button
+ok 75 - sound disabled prevents audio playback for alerts and test button
+  ---
+  duration_ms: 0.338106
+  type: 'test'
+  ...
+# Subtest: sound enabled waits for user gesture unlock when AudioContext is suspended
+ok 76 - sound enabled waits for user gesture unlock when AudioContext is suspended
+  ---
+  duration_ms: 0.467523
+  type: 'test'
+  ...
+# Subtest: distinct sounds play for offline, online recovery, and critical API errors
+ok 77 - distinct sounds play for offline, online recovery, and critical API errors
+  ---
+  duration_ms: 0.305837
+  type: 'test'
+  ...
+# Subtest: deduplication and cooldown prevent repeated alerts for the same state
+ok 78 - deduplication and cooldown prevent repeated alerts for the same state
+  ---
+  duration_ms: 0.359334
+  type: 'test'
+  ...
+# Subtest: missing AudioContext and throwing vibrate are ignored safely
+ok 79 - missing AudioContext and throwing vibrate are ignored safely
+  ---
+  duration_ms: 0.14898
+  type: 'test'
+  ...
+# Subtest: temperature maps monotonically onto a two-octave pentatonic scale
+ok 80 - temperature maps monotonically onto a two-octave pentatonic scale
+  ---
+  duration_ms: 1.723343
+  type: 'test'
+  ...
+# Subtest: temperature mapping clamps, rests on null and handles flat ranges
+ok 81 - temperature mapping clamps, rests on null and handles flat ranges
+  ---
+  duration_ms: 0.168802
+  type: 'test'
+  ...
+# Subtest: rain density, wind band and AQI muffling follow the agreed mapping
+ok 82 - rain density, wind band and AQI muffling follow the agreed mapping
+  ---
+  duration_ms: 0.59543
+  type: 'test'
+  ...
+# Subtest: low hum appears only above AQI 100 and is bounded
+ok 83 - low hum appears only above AQI 100 and is bounded
+  ---
+  duration_ms: 0.100556
+  type: 'test'
+  ...
+# Subtest: frames tolerate null data without NaN
+ok 84 - frames tolerate null data without NaN
+  ---
+  duration_ms: 0.441439
+  type: 'test'
+  ...
+# Subtest: 3-second sample contrasts clean sky, rain and wind, then pollution
+ok 85 - 3-second sample contrasts clean sky, rain and wind, then pollution
+  ---
+  duration_ms: 0.144594
+  type: 'test'
+  ...
+# Subtest: playback routes sound through a compressor and can be stopped instantly
+ok 86 - playback routes sound through a compressor and can be stopped instantly
+  ---
+  duration_ms: 2.239719
+  type: 'test'
+  ...
+# Subtest: playback fails safely when audio is unsupported, locked or there is no data
+ok 87 - playback fails safely when audio is unsupported, locked or there is no data
+  ---
+  duration_ms: 0.445245
+  type: 'test'
+  ...
+# Subtest: a failure while building the audio graph is reported, not thrown
+ok 88 - a failure while building the audio graph is reported, not thrown
+  ---
+  duration_ms: 0.322545
+  type: 'test'
+  ...
+# Subtest: progress callback runs and finishes exactly once
+ok 89 - progress callback runs and finishes exactly once
+  ---
+  duration_ms: 0.797267
+  type: 'test'
+  ...
+# Subtest: valid cache survives serialization and old cache expires
+ok 90 - valid cache survives serialization and old cache expires
+  ---
+  duration_ms: 11.344763
+  type: 'test'
+  ...
+# Subtest: corrupt JSON and malformed cache are ignored safely
+ok 91 - corrupt JSON and malformed cache are ignored safely
+  ---
+  duration_ms: 0.564612
+  type: 'test'
+  ...
+# Subtest: blocked browser storage does not crash loading or unit controls
+ok 92 - blocked browser storage does not crash loading or unit controls
+  ---
+  duration_ms: 0.416038
+  type: 'test'
+  ...
+# Subtest: history keeps one snapshot per location and day, under its own key
+ok 93 - history keeps one snapshot per location and day, under its own key
+  ---
+  duration_ms: 0.366079
+  type: 'test'
+  ...
+# Subtest: history is pruned to a few newest entries and rejects malformed input
+ok 94 - history is pruned to a few newest entries and rejects malformed input
+  ---
+  duration_ms: 3.321555
+  type: 'test'
+  ...
+# Subtest: corrupt or blocked history storage is handled safely
+ok 95 - corrupt or blocked history storage is handled safely
+  ---
+  duration_ms: 0.615091
+  type: 'test'
+  ...
+# Subtest: auto theme defaults to ON, persists OFF and survives corrupt or blocked storage
+ok 96 - auto theme defaults to ON, persists OFF and survives corrupt or blocked storage
+  ---
+  duration_ms: 0.249415
+  type: 'test'
+  ...
+# Subtest: text tokens reach WCAG AA (4.5:1) on every surface in every theme state
+ok 97 - text tokens reach WCAG AA (4.5:1) on every surface in every theme state
+  ---
+  duration_ms: 1.794409
+  type: 'test'
+  ...
+# Subtest: reference palette from the design brief is applied
+ok 98 - reference palette from the design brief is applied
+  ---
+  duration_ms: 0.664574
+  type: 'test'
+  ...
+# Subtest: surface discipline: only night changes card surfaces; day and dusk keep them neutral
+ok 99 - surface discipline: only night changes card surfaces; day and dusk keep them neutral
+  ---
+  duration_ms: 0.338472
+  type: 'test'
+  ...
+# Subtest: night block never leaks outside the auto-theme switch
+ok 100 - night block never leaks outside the auto-theme switch
+  ---
+  duration_ms: 0.169101
+  type: 'test'
+  ...
+# Subtest: chart and temperature ramp colors keep 3:1 graphic contrast on card surfaces
+ok 101 - chart and temperature ramp colors keep 3:1 graphic contrast on card surfaces
+  ---
+  duration_ms: 0.869906
+  type: 'test'
+  ...
+# Subtest: motion is limited to no-preference and the stylesheet never forces color on temperature
+ok 102 - motion is limited to no-preference and the stylesheet never forces color on temperature
+  ---
+  duration_ms: 0.373103
+  type: 'test'
+  ...
+# Subtest: applyTheme sets data-time from the city clock and the heat color without repainting twice
+ok 103 - applyTheme sets data-time from the city clock and the heat color without repainting twice
+  ---
+  duration_ms: 5.231521
+  type: 'test'
+  ...
+# Subtest: applyTheme tolerates missing sun data and null temperature
+ok 104 - applyTheme tolerates missing sun data and null temperature
+  ---
+  duration_ms: 0.422043
+  type: 'test'
+  ...
+# Subtest: showNotice sets priority, data-type, role, aria-live, aria-atomic and textContent for info/warning/error
+ok 105 - showNotice sets priority, data-type, role, aria-live, aria-atomic and textContent for info/warning/error
+  ---
+  duration_ms: 1.090136
+  type: 'test'
+  ...
+# Subtest: showNotice safely renders HTML-like input as plain textContent
+ok 106 - showNotice safely renders HTML-like input as plain textContent
+  ---
+  duration_ms: 0.174792
+  type: 'test'
+  ...
+# Subtest: connection status and cache badge reflect offline, cached, and live states
+ok 107 - connection status and cache badge reflect offline, cached, and live states
+  ---
+  duration_ms: 3.981545
+  type: 'test'
+  ...
+1..107
+# tests 107
+# suites 0
+# pass 107
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 612.718501

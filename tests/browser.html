@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kiểm thử giao diện Weather & Air</title>
+<style>
+  body{margin:0;padding:18px;background:#e7ebf2;color:#172338;font:14px system-ui,sans-serif}
+  h1{font-size:20px;margin:0 0 8px}p{margin:0 0 12px}label{display:inline-flex;gap:8px;align-items:center;margin-right:10px}
+  select,button{font:inherit;min-height:44px;border:1px solid #aab8d1;border-radius:6px;background:white;padding:8px 12px;cursor:pointer}
+  button:hover{background:#eef3fb}
+  #controls{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:12px}
+  #result{display:block;padding:10px 12px;margin-bottom:12px;background:#fff;border:1px solid #c6d2e4;border-radius:8px;line-height:1.5;white-space:pre-line}
+  iframe{border:1px solid #aab8d1;display:block;background:white;height:900px;max-width:none}#frame-wrap{overflow:auto;max-width:100%}
+</style>
+<h1>Kiểm thử giao diện &amp; hệ thống thông báo</h1>
+<p>Dữ liệu giả lập chỉ dùng tại trang này (không phụ thuộc mạng Internet thật). Ứng dụng chính luôn dùng API thật.</p>
+<div id="controls">
+  <label>Kịch bản
+    <select id="scenario">
+      <option value="normal">Bình thường</option>
+      <option value="offline">1. Mất mạng khi chưa có cache</option>
+      <option value="offline-cache">2. Mất mạng khi đã có cache</option>
+      <option value="online-api-error">3. API lỗi khi navigator.onLine = true</option>
+      <option value="timeout">4. Timeout (chờ 12 giây)</option>
+      <option value="rate-limit">5. HTTP 429 (Retry-After)</option>
+      <option value="reconnect-success">6. Mạng trở lại và tải thành công</option>
+      <option value="reconnect-error">7. Mạng trở lại nhưng API vẫn lỗi</option>
+      <option value="sound-off">8. Âm thanh bị tắt</option>
+      <option value="sound-on">9. Âm thanh bật + thao tác người dùng</option>
+      <option value="assertive-sr">10. Cảnh báo assertive cho screen reader</option>
+      <option value="no-duplicate">11. Không phát lặp thông báo</option>
+      <option value="race">12. AbortError khi đổi thành phố nhanh</option>
+      <option value="voice">13. Giọng đọc: dữ liệu đủ + có hôm qua</option>
+      <option value="voice-no-air">14. Giọng đọc: thiếu AQI/PM2.5 (không báo an toàn oan)</option>
+      <option value="voice-no-vi">15. Giọng đọc: máy thiếu giọng vi-VN</option>
+      <option value="theme-day-sunny">16. Theme: ban ngày nắng</option>
+      <option value="theme-day-rain">17. Theme: ban ngày mưa</option>
+      <option value="theme-dusk">18. Theme: hoàng hôn</option>
+      <option value="theme-night">19. Theme: ban đêm</option>
+      <option value="theme-off">20. Theme: công tắc tự đổi màu TẮT</option>
+      <option value="air-error">AQI lỗi 503 (giữ thời tiết)</option>
+      <option value="weather-error">Thời tiết lỗi 503</option>
+      <option value="invalid-json">JSON không hợp lệ</option>
+      <option value="missing">Thiếu số liệu</option>
+      <option value="night">Ban đêm</option>
+      <option value="snow">Tuyết rơi</option>
+      <option value="sun">Nắng</option>
+    </select>
+  </label>
+  <label>Chiều rộng
+    <select id="width">
+      <option value="1440">1440 px</option>
+      <option value="1024">1024 px</option>
+      <option value="768">768 px</option>
+      <option value="390">390 px</option>
+      <option value="320">320 px</option>
+    </select>
+  </label>
+  <button id="run" type="button">Chạy kịch bản</button>
+  <button id="go-offline" type="button">Giả lập mất mạng</button>
+  <button id="go-online" type="button">Giả lập có mạng lại</button>
+  <button id="trigger-race" type="button">Thử đổi thành phố nhanh</button>
+  <button id="inspect" type="button">Kiểm tra bố cục &amp; thông báo</button>
+  <button id="check-voice" type="button">Kiểm tra UI/a11y giọng đọc</button>
+  <button id="check-theme" type="button">Kiểm tra theme &amp; tương phản</button>
+</div>
+<output id="result" aria-live="polite">Chọn kịch bản rồi kiểm tra thông báo, ARIA, âm thanh, biểu đồ và forecast.</output>
+<div id="frame-wrap"><iframe id="preview" title="Ứng dụng với dữ liệu kiểm thử"></iframe></div>
+<script type="module">
+  import { weatherFixture, airFixture, location, reference } from './fixtures.js';
+  import { normalizeWeather, normalizeAir } from '../js/model.js';
+
+  const frame = document.getElementById('preview');
+  const resultEl = document.getElementById('result');
+  const originalHTML = await (await fetch('../index.html')).text();
+
+  // Hàm được tiêm vào iframe để giả lập storage, mạng và AudioContext hoàn toàn ngoại tuyến
+  function installMocks(weather, air, scenario, place, cachedBundle, historySeed, fixedNowMs) {
+    const memory = new Map();
+    if (cachedBundle) {
+      memory.set('weather-air:cache:v1', JSON.stringify(cachedBundle));
+    }
+    if (scenario === 'sound-on' || scenario === 'no-duplicate') {
+      memory.set('weather-air:notification-settings:v1', JSON.stringify({ soundEnabled: true }));
+    } else if (scenario === 'sound-off') {
+      memory.set('weather-air:notification-settings:v1', JSON.stringify({ soundEnabled: false }));
+    }
+
+    // Bản chụp "hôm qua" để demo câu so sánh (chỉ cho các kịch bản giọng đọc)
+    if (historySeed && scenario.startsWith('voice')) memory.set('weather-air:history:v1', JSON.stringify(historySeed));
+
+    // Kịch bản theme: cố định giờ địa phương (Date.now) và seed công tắc tự đổi màu
+    if (fixedNowMs) Date.now = () => fixedNowMs;
+    if (scenario === 'theme-off') memory.set('weather-air:theme:v1', JSON.stringify({ auto: false }));
+
+    // Giả lập Web Speech API: ghi lại câu được đọc và số lần cancel
+    const speech = { spoken: [], cancels: 0, voices: scenario === 'voice-no-vi' ? [{ lang: 'en-US' }] : [{ lang: 'vi-VN' }] };
+    window.__speech = speech;
+    window.SpeechSynthesisUtterance = class { constructor(text) { this.text = text; } };
+    Object.defineProperty(window, 'speechSynthesis', {
+      configurable: true,
+      value: { speak: u => speech.spoken.push(u.text), cancel: () => { speech.cancels += 1; }, getVoices: () => speech.voices, addEventListener() {} },
+    });
+
+    const storage = {
+      getItem: key => (memory.has(key) ? memory.get(key) : null),
+      setItem: (key, value) => memory.set(key, String(value)),
+      removeItem: key => memory.delete(key),
+    };
+    Object.defineProperty(window, 'localStorage', { configurable: true, value: storage });
+
+    const startsOffline = ['offline', 'offline-cache', 'reconnect-success', 'reconnect-error', 'no-duplicate', 'assertive-sr'].includes(scenario);
+    const mockState = {
+      online: !startsOffline,
+      failApi: ['online-api-error', 'reconnect-error', 'weather-error'].includes(scenario),
+      soundPlays: 0,
+      soundEvents: [],
+      vibrateCalls: [],
+      abortCount: 0,
+      fetchCount: 0,
+      audioUnlocked: false,
+    };
+    window.__mockState = mockState;
+
+    Object.defineProperty(navigator, 'onLine', {
+      configurable: true,
+      get: () => mockState.online,
+    });
+    Object.defineProperty(navigator, 'vibrate', {
+      configurable: true,
+      value: pattern => { mockState.vibrateCalls.push(pattern); return true; },
+    });
+
+    // Giả lập Web Audio API để đếm số lần phát âm mà không phát tiếng khó chịu khi test tự động
+    class MockAudioContext {
+      constructor() {
+        this.state = mockState.audioUnlocked ? 'running' : 'suspended';
+        this.currentTime = 0;
+        this.destination = {};
+        this.sampleRate = 8000;
+      }
+      async resume() {
+        mockState.audioUnlocked = true;
+        this.state = 'running';
+      }
+      createOscillator() {
+        const osc = {
+          type: 'sine',
+          frequency: { setValueAtTime: freq => { osc._freq = freq; }, set value(freq) { osc._freq = freq; } },
+          connect() {}, disconnect() {},
+          start: () => {
+            mockState.soundPlays += 1;
+            mockState.soundEvents.push({ type: osc.type, freq: osc._freq });
+          },
+          stop() {},
+        };
+        return osc;
+      }
+      createGain() {
+        return {
+          gain: { value: 0, setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {} },
+          connect() {}, disconnect() {},
+        };
+      }
+      // Các node bổ sung cho js/sonify.js (quét âm thanh 24 giờ)
+      createBiquadFilter() { return { type: '', Q: { value: 0 }, frequency: { value: 0, setValueAtTime() {} }, connect() {}, disconnect() {} }; }
+      createDynamicsCompressor() { mockState.compressors = (mockState.compressors || 0) + 1; return { connect() {}, disconnect() {} }; }
+      createBufferSource() { return { loop: false, buffer: null, connect() {}, disconnect() {}, start() {}, stop() {} }; }
+      createBuffer(_c, length) { return { getChannelData: () => new Float32Array(length) }; }
+      get sampleRate() { return 8000; }
+    }
+    window.AudioContext = MockAudioContext;
+
+    window.fetch = (input, options = {}) => new Promise((resolve, reject) => {
+      mockState.fetchCount += 1;
+      const url = new URL(input);
+      const isAir = url.hostname.startsWith('air-');
+      const isGeo = url.hostname.startsWith('geocoding-');
+      const delay = scenario === 'race'
+        ? (Number(url.searchParams.get('latitude')) < 12 ? 1200 : 100)
+        : (scenario === 'timeout' ? 15000 : 120);
+
+      const timer = setTimeout(() => {
+        if (scenario === 'rate-limit') {
+          return resolve(new Response('{}', { status: 429, headers: { 'Retry-After': '60' } }));
+        }
+        if (scenario === 'online-api-error') {
+          return reject(new TypeError('Failed to fetch'));
+        }
+        if (mockState.failApi || (scenario === 'air-error' && isAir)) {
+          return resolve(new Response('{}', { status: 503 }));
+        }
+        if (scenario === 'invalid-json') {
+          return resolve(new Response('not-json'));
+        }
+        if (isGeo) {
+          const query = url.searchParams.get('name') || '';
+          return resolve(new Response(JSON.stringify({ results: query.includes('zzz') ? [] : [place] })));
+        }
+        resolve(new Response(JSON.stringify(isAir ? air : weather)));
+      }, delay);
+
+      const abort = () => {
+        clearTimeout(timer);
+        mockState.abortCount += 1;
+        reject(new DOMException('Aborted', 'AbortError'));
+      };
+      if (options.signal?.aborted) abort();
+      else options.signal?.addEventListener('abort', abort, { once: true });
+    });
+  }
+
+  function makeCachedBundle(weather, air) {
+    const normWeather = normalizeWeather(weather);
+    const normAir = normalizeAir(air, normWeather.current.time);
+    return { location, weather: normWeather, air: normAir, airError: null, fetchedAt: Date.now() - 10 * 60 * 1000 };
+  }
+
+  function run() {
+    const scenario = document.getElementById('scenario').value;
+    const weather = weatherFixture();
+    const air = airFixture();
+    if (scenario === 'night') weather.current.is_day = 0;
+    if (scenario === 'snow') weather.current.weather_code = 71;
+    if (scenario === 'sun') weather.current.weather_code = 0;
+    if (scenario === 'missing') {
+      weather.current.temperature_2m = null;
+      weather.current.relative_humidity_2m = null;
+      weather.hourly.temperature_2m.fill(null);
+    }
+
+    const needsCache = ['offline-cache', 'online-api-error', 'timeout', 'rate-limit', 'reconnect-success', 'reconnect-error', 'no-duplicate', 'assertive-sr', 'weather-error'].includes(scenario);
+    const cachedBundle = needsCache ? makeCachedBundle(weather, air) : null;
+
+    // Giờ địa phương Hà Nội: fixture có mặt trời mọc 06:00, lặn 18:00 và dữ liệu hiện tại lúc 08:00
+    const THEME_AT = { 'theme-day-sunny': 4 * 3600, 'theme-day-rain': 4 * 3600, 'theme-dusk': 10 * 3600 + 900, 'theme-night': 14 * 3600, 'theme-off': 4 * 3600 };
+    if (scenario === 'theme-day-sunny' || scenario === 'theme-off') weather.current.weather_code = 0;
+    if (scenario === 'theme-day-rain') weather.current.weather_code = 63;
+    if (scenario === 'theme-dusk') weather.current.weather_code = 3;
+    if (scenario === 'theme-night') weather.current.is_day = 0;
+    const fixedNowMs = scenario in THEME_AT ? (reference + THEME_AT[scenario]) * 1000 : null;
+    if (scenario === 'voice-no-air') air.hourly.us_aqi = air.hourly.us_aqi.map(() => null), air.hourly.pm2_5 = air.hourly.pm2_5.map(() => null);
+    // Hôm qua lạnh hơn/ấm hơn để thấy câu so sánh ("so với hôm qua")
+    const historySeed = { version: 1, snapshots: { '21.03,105.85|2026-11-08': { locKey: '21.03,105.85', date: '2026-11-08', high: 35, low: 24, aqi: 40, pm25: 4 } } };
+
+    const base = new URL('../', window.location.href).href;
+    const setup = `(${installMocks.toString()})(${JSON.stringify(weather)},${JSON.stringify(air)},${JSON.stringify(scenario)},${JSON.stringify(location)},${JSON.stringify(cachedBundle)},${JSON.stringify(historySeed)},${JSON.stringify(fixedNowMs)});`;
+    frame.style.width = document.getElementById('width').value + 'px';
+    frame.srcdoc = originalHTML.replace('<head>', `<head><base href="${base}"><script>${setup}<\/script>`);
+
+    const hint = scenario === 'timeout' ? ' (chờ ~12 giây để timeout thật kích hoạt)' : '';
+    resultEl.textContent = `Đang chạy kịch bản "${scenario}" · ${frame.style.width}${hint}`;
+  }
+
+  function setOnlineState(online) {
+    const win = frame.contentWindow;
+    if (!win?.__mockState) return;
+    win.__mockState.online = online;
+    win.dispatchEvent(new Event(online ? 'online' : 'offline'));
+    setTimeout(inspect, 260);
+  }
+
+  function triggerRace() {
+    const doc = frame.contentDocument;
+    if (!doc) return;
+    const buttons = doc.querySelectorAll('#quick-cities button');
+    if (buttons.length < 3) return;
+    buttons[1].click(); // TP. Hồ Chí Minh (phản hồi chậm 1200ms)
+    setTimeout(() => {
+      buttons[2].click(); // Đà Nẵng (phản hồi nhanh 100ms, sẽ hủy yêu cầu chậm)
+      setTimeout(inspect, 260);
+    }, 40);
+  }
+
+  function inspect() {
+    const doc = frame.contentDocument;
+    const win = frame.contentWindow;
+    if (!doc || !win) return;
+
+    const width = doc.documentElement.clientWidth;
+    const overflow = doc.documentElement.scrollWidth > width;
+    const cards = doc.querySelectorAll('.forecast-card').length;
+    const rows = doc.querySelectorAll('#hourly-table-body tr').length;
+    const notice = doc.getElementById('notice');
+    const noticeLabel = doc.getElementById('notice-label')?.textContent || '';
+    const noticeText = doc.getElementById('notice-text')?.textContent || '';
+    const retryHidden = doc.getElementById('retry-button')?.hidden;
+    const cacheBadgeHidden = doc.getElementById('cache-badge')?.hidden;
+    const connState = doc.getElementById('connection-status')?.dataset.state;
+    const connText = doc.getElementById('connection-status-text')?.textContent;
+    const soundState = doc.getElementById('sound-state-text')?.textContent;
+    const currentCity = doc.getElementById('current-heading')?.textContent;
+    const mock = win.__mockState || {};
+
+    resultEl.textContent = [
+      `Viewport ${win.innerWidth}px · Tràn ngang: ${overflow ? 'CÓ' : 'KHÔNG'} · Thành phố: ${currentCity} · Forecast: ${cards} ngày · Bảng: ${rows} giờ · Theme: ${doc.documentElement.dataset.weather}`,
+      `Kết nối: ${connText} (${connState}) · Nhãn "Bản đã lưu": ${cacheBadgeHidden ? 'ẨN' : 'HIỆN'} · Nút Thử lại: ${retryHidden ? 'ẨN' : 'HIỆN'}`,
+      `Notice: ${notice.hidden ? 'ẨN' : 'HIỆN'} · data-type="${notice.dataset.type}" · data-priority="${notice.dataset.priority}" · role="${notice.getAttribute('role')}" · aria-live="${notice.getAttribute('aria-live')}" · aria-atomic="${notice.getAttribute('aria-atomic')}"`,
+      `Nội dung: [${noticeLabel}] ${noticeText || '(trống)'}`,
+      `Giọng đọc: hồ sơ=${doc.querySelector('input[name="voice-profile"]:checked')?.value} · tự đọc=${doc.getElementById('auto-speak-toggle')?.checked ? 'BẬT' : 'TẮT'} · đã đọc ${win.__speech?.spoken.length ?? 0} câu · Phản hồi: ${doc.getElementById('voice-feedback')?.textContent || '(trống)'}`,
+      `Câu đọc: ${(doc.getElementById('briefing-text')?.textContent || '').slice(0, 240)}`,
+      `Âm thanh: ${soundState} · Số nốt đã phát: ${mock.soundPlays ?? 0} · Số lần rung: ${mock.vibrateCalls?.length ?? 0} · AbortCount: ${mock.abortCount ?? 0}`,
+    ].join('\n');
+  }
+
+  document.getElementById('run').addEventListener('click', run);
+  document.getElementById('go-offline').addEventListener('click', () => setOnlineState(false));
+  document.getElementById('go-online').addEventListener('click', () => setOnlineState(true));
+  document.getElementById('trigger-race').addEventListener('click', triggerRace);
+
+  // Kiểm tra tự động UI/a11y của #voice-briefing (focus, ARIA, skip-link, phím dừng, cụm chọn hồ sơ)
+  async function checkVoice() {
+    const doc = frame.contentDocument, win = frame.contentWindow;
+    if (!doc || !win?.__speech) { resultEl.textContent = 'Hãy chạy một kịch bản giọng đọc (13-15) và chờ tải xong trước.'; return; }
+    const speech = win.__speech;
+    const results = [];
+    const check = (name, ok, extra = '') => results.push(`${ok ? 'ĐẠT' : 'LỖI'} · ${name}${extra ? ' · ' + extra : ''}`);
+    const press = (key, target = doc.body) => target.dispatchEvent(new win.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+    const wait = ms => new Promise(r => setTimeout(r, ms));
+
+    // Skip-link tới nút đọc
+    const skip = doc.querySelector('a.skip-link[href="#speak-button"]');
+    check('Skip-link tới #speak-button', Boolean(skip) && Boolean(doc.getElementById('speak-button')));
+    // Vùng phản hồi ARIA
+    const fb = doc.getElementById('voice-feedback');
+    check('#voice-feedback có role=status, aria-live=polite', fb?.getAttribute('role') === 'status' && fb?.getAttribute('aria-live') === 'polite');
+    check('#briefing-text KHÔNG phải aria-live (làm mới nền không bị đọc lại)', !doc.getElementById('briefing-text').hasAttribute('aria-live'));
+    // Cụm chọn hồ sơ
+    const group = doc.getElementById('voice-profiles');
+    check('Cụm hồ sơ là fieldset có legend', group?.tagName === 'FIELDSET' && Boolean(group.querySelector('legend')));
+    const radios = [...doc.querySelectorAll('input[name="voice-profile"]')];
+    check('3 radio hồ sơ + 1 checkbox nhạy cảm, đều có nhãn', radios.length === 3 && Boolean(doc.getElementById('voice-sensitive')) && [...group.querySelectorAll('input')].every(i => i.closest('label')));
+    check('Mặc định chọn Người lớn', radios.find(r => r.checked)?.value === 'adult');
+    check('Có dòng miễn trừ ngưỡng không phải tiêu chuẩn y tế', /không phải tiêu chuẩn y tế/.test(doc.querySelector('.voice-disclaimer')?.textContent || ''));
+    check('Nhãn "Nhắc đọc khi đang mở trang" kèm giới hạn tab mở', /Nhắc đọc khi đang mở trang/.test(doc.querySelector('label[for="reminder-toggle"]')?.textContent || '') && /tab này còn mở/.test(doc.getElementById('reminder-help')?.textContent || ''));
+    // Tự đọc mặc định TẮT và không đè âm thanh khi người dùng nhấn Tab / chạm lần đầu
+    check('Công tắc tự đọc mặc định TẮT', doc.getElementById('auto-speak-toggle').checked === false);
+    press('Tab'); doc.body.dispatchEvent(new win.Event('pointerdown', { bubbles: true })); await wait(150);
+    check('Nhấn Tab / chạm đầu tiên KHÔNG kích hoạt giọng đọc', speech.spoken.length === 0, `đã đọc ${speech.spoken.length} câu`);
+    // Focus
+    doc.getElementById('speak-button').focus();
+    check('Nút đọc nhận được focus bàn phím', doc.activeElement?.id === 'speak-button');
+    // Phím tắt
+    press('1'); await wait(50);
+    check('Phím 1 đọc nhanh nhiệt độ và độ ẩm', speech.spoken.length > 0 && /Nhiệt độ/.test(speech.spoken.at(-1)), speech.spoken.at(-1) || '');
+    const count = speech.spoken.length;
+    press('2', doc.getElementById('city-input'));
+    check('Phím tắt bị vô hiệu khi đang gõ trong ô tìm kiếm', speech.spoken.length === count);
+    const cancels = speech.cancels; press('Escape');
+    check('Esc dừng đọc ngay (speechSynthesis.cancel)', speech.cancels > cancels);
+    // Lưu hồ sơ
+    radios.find(r => r.value === 'senior').click();
+    check('Chọn hồ sơ được lưu vào weather-air:voice-settings:v1', /"profile":"senior"/.test(win.localStorage.getItem('weather-air:voice-settings:v1') || ''));
+    // Nội dung câu đọc
+    const text = doc.getElementById('briefing-text').textContent;
+    check('Văn bản hiển thị có ngày/tháng/năm đầy đủ', /\d{1,2}\/\d{1,2}\/\d{4}/.test(text));
+    const scenario = document.getElementById('scenario').value;
+    if (scenario === 'voice') check('Có câu so với hôm qua', /hôm qua/.test(text), text.slice(-120));
+    if (scenario === 'voice-no-air') check('Thiếu AQI không bị báo "thích hợp để ra ngoài"', !/Thích hợp để ra ngoài/.test(text) && /Chưa đủ số liệu|thiếu/i.test(text));
+    if (scenario === 'voice-no-vi') check('Cảnh báo nhẹ khi máy thiếu giọng vi-VN', /giọng tiếng Việt/.test(doc.getElementById('voice-feedback').textContent));
+    // Quét âm thanh dùng AudioContext giả
+    doc.getElementById('sonify-sample-button').click(); await wait(200);
+    check('Quét mẫu 3 giây phát âm qua compressor', (win.__mockState?.compressors || 0) >= 1, `nốt=${win.__mockState?.soundPlays}`);
+    press('Escape');
+    resultEl.textContent = results.join('\n') + `\nTổng: ${results.filter(r => r.startsWith('ĐẠT')).length}/${results.length} đạt`;
+  }
+  document.getElementById('check-voice').addEventListener('click', checkVoice);
+
+  // Kiểm tra theme: data-time/data-weather, mặt thẻ trung tính, tương phản chữ, công tắc và bảng màu Chart.js
+  async function checkTheme() {
+    const doc = frame.contentDocument, win = frame.contentWindow;
+    const scenario = document.getElementById('scenario').value;
+    const expected = {
+      'theme-day-sunny': { time: 'day', weather: 'sunny', auto: 'on', bg: '#fff8e7', panel: '#fff' },
+      'theme-day-rain': { time: 'day', weather: 'rainy', auto: 'on', bg: '#eef4f8', panel: '#fff' },
+      'theme-dusk': { time: 'dusk', weather: 'cloudy', auto: 'on', bg: '#f8efea', panel: '#fff' },
+      'theme-night': { time: 'night', weather: 'night', auto: 'on', bg: '#0b1220', panel: '#1e293b' },
+      'theme-off': { time: 'day', weather: 'sunny', auto: 'off', bg: '#eef0f3', panel: '#fff' },
+    }[scenario];
+    if (!doc || !win || !expected) { resultEl.textContent = 'Hãy chạy một kịch bản theme (16-20) và chờ tải xong trước.'; return; }
+    const results = [];
+    const check = (name, ok, extra = '') => results.push(`${ok ? 'ĐẠT' : 'LỖI'} · ${name}${extra ? ' · ' + extra : ''}`);
+    const wait = ms => new Promise(r => setTimeout(r, ms));
+    const root = doc.documentElement;
+    const css = name => win.getComputedStyle(root).getPropertyValue(name).trim().toLowerCase();
+    const lin = v => { const c = v / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+    const lum = hex => { const h = hex.length === 4 ? '#' + [...hex.slice(1)].map(c => c + c).join('') : hex; const [r, g, b] = [1, 3, 5].map(i => lin(parseInt(h.slice(i, i + 2), 16))); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+    const ratio = (a, b) => { const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x); return (hi + 0.05) / (lo + 0.05); };
+
+    check(`data-time = ${expected.time}`, root.dataset.time === expected.time, `thực tế ${root.dataset.time}`);
+    check(`data-weather = ${expected.weather}`, root.dataset.weather === expected.weather, `thực tế ${root.dataset.weather}`);
+    check(`data-autotheme = ${expected.auto}`, root.dataset.autotheme === expected.auto);
+    check('Hai trục tách bạch: không có class/biến theme chồng nhau', root.className.split(' ').filter(c => c.startsWith('theme-')).length === 1);
+    check(`Nền ngoài ${expected.bg}`, css('--p-bg') === expected.bg, css('--p-bg'));
+    check('Mặt thẻ trung tính', css('--panel') === expected.panel, css('--panel'));
+    check('Công tắc phản ánh trạng thái', doc.getElementById('auto-theme-toggle').checked === (expected.auto === 'on'));
+    for (const [name, text, surface] of [['chữ chính trên thẻ', '--ink', '--panel'], ['chữ phụ trên thẻ', '--muted', '--panel'], ['màu nhấn trên nền ngoài', '--p-accent', '--p-bg'], ['chữ #briefing-text', '--ink', '--briefing-bg']]) {
+      const r = ratio(css(text), css(surface));
+      check(`Tương phản ${name} ≥ 4.5`, r >= 4.5, r.toFixed(2) + ':1');
+    }
+    const brief = doc.getElementById('briefing-text');
+    check('#briefing-text dùng nền trung tính (--briefing-bg)', win.getComputedStyle(brief).backgroundColor !== '' && css('--briefing-bg') !== css('--p-bg'));
+    check('Màu nhiệt chỉ ở gạch chân/biểu đồ, không đổi nền', /^#[0-9a-f]{6}$/.test(css('--temp-color')) && css('--p-bg') === expected.bg);
+    // Chart.js chỉ đổi bảng màu khi theme đổi
+    const chart = win.Chart?.getChart?.('hourly-chart');
+    if (chart) {
+      check('Chart: nhãn trục theo --chart-tick', String(chart.options.scales.x.ticks.color).toLowerCase() === css('--chart-tick'));
+      check('Chart: đường nhiệt độ đổi màu theo từng đoạn', typeof chart.data.datasets[0].segment?.borderColor === 'function');
+    } else check('Chart.js đã vẽ', false, 'chưa có biểu đồ (có thể thiếu vendor/chart.umd.js)');
+    // Đổi công tắc: nền về trung tính và biểu đồ đổi bảng màu đúng một lần
+    const toggle = doc.getElementById('auto-theme-toggle');
+    toggle.click(); await wait(700);
+    const flipped = expected.auto === 'on' ? 'off' : 'on';
+    check(`Bấm công tắc -> data-autotheme = ${flipped}`, root.dataset.autotheme === flipped);
+    if (flipped === 'off') check('Tắt công tắc -> nền trung tính #eef0f3', css('--p-bg') === '#eef0f3', css('--p-bg'));
+    if (chart) check('Chart cập nhật bảng màu sau khi đổi công tắc', String(chart.options.scales.x.ticks.color).toLowerCase() === css('--chart-tick'));
+    check('Đã lưu lựa chọn vào weather-air:theme:v1', win.localStorage.getItem('weather-air:theme:v1') === JSON.stringify({ auto: flipped === 'on' }));
+    toggle.click(); await wait(100);
+    resultEl.textContent = results.join('\n') + `\nTổng: ${results.filter(r => r.startsWith('ĐẠT')).length}/${results.length} đạt`;
+  }
+  document.getElementById('check-theme').addEventListener('click', checkTheme);
+  document.getElementById('inspect').addEventListener('click', inspect);
+  document.getElementById('width').addEventListener('change', () => {
+    frame.style.width = document.getElementById('width').value + 'px';
+  });
+  run();
+</script>
+</html>

@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="vi" data-type="software" data-weather="cloudy" data-time="day" data-autotheme="on" class="theme-cloudy">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="page-type" content="software">
+  <meta name="site-kind" content="software">
+  <meta name="theme-color" content="#eef0f3">
+  <meta name="description" content="Theo dõi thời tiết, chất lượng không khí, biểu đồ 24 giờ và dự báo 7 ngày tại thành phố của bạn.">
+  <meta property="og:title" content="Weather & Air — Thời tiết và chất lượng không khí">
+  <meta property="og:description" content="Thời tiết hiện tại, AQI và dự báo 7 ngày trong cùng một bảng điều khiển.">
+  <meta property="og:type" content="website">
+  <meta name="color-scheme" content="light">
+  <title>Weather & Air | Thời tiết và chất lượng không khí</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script src="vendor/chart.umd.js" defer></script>
+  <script src="script.js" type="module"></script>
+</head>
+<body>
+  <!-- Application layout: the real dashboard is the product, rather than a marketing hero.
+       Design system: cool-grey-cobalt / Outfit; native scrolling forecast is required by the brief. -->
+  <a class="skip-link" href="#main">Chuyển đến nội dung</a>
+  <a class="skip-link skip-link-speak" href="#speak-button">Chuyển đến nút nghe dự báo</a>
+  <aside class="sidebar" aria-label="Điều hướng ứng dụng">
+    <a class="brand" href="#main" aria-label="Weather and Air, về tổng quan">
+      <img src="assets/favicon.svg" alt="" width="38" height="38">
+      <span>weather<span class="brand-air">& air</span></span>
+    </a>
+    <p class="sidebar-label">Không gian của bạn</p>
+    <nav class="nav-links" aria-label="Các phần dữ liệu">
+      <a class="nav-link active" href="#overview"><svg aria-hidden="true"><use href="assets/ui-icons.svg#grid"></use></svg>Tổng quan</a>
+      <a class="nav-link" href="#hourly"><svg aria-hidden="true"><use href="assets/ui-icons.svg#chart"></use></svg>Xu hướng 24 giờ</a>
+      <a class="nav-link" href="#forecast"><svg aria-hidden="true"><use href="assets/ui-icons.svg#calendar"></use></svg>Dự báo 7 ngày</a>
+      <a class="nav-link" href="#notification-settings"><svg aria-hidden="true"><use href="assets/ui-icons.svg#volume"></use></svg>Cài đặt thông báo</a>
+    </nav>
+    <div class="sidebar-cities">
+      <p class="sidebar-label">Thành phố Việt Nam</p>
+      <div id="quick-cities" class="city-links"></div>
+    </div>
+    <div class="sidebar-bottom">
+      <svg class="sidebar-orbit" viewBox="0 0 160 100" aria-hidden="true"><ellipse cx="80" cy="52" rx="68" ry="25" fill="none" stroke="currentColor" transform="rotate(-25 80 52)"/><ellipse cx="80" cy="52" rx="68" ry="25" fill="none" stroke="currentColor" transform="rotate(25 80 52)"/><circle cx="80" cy="52" r="23" fill="currentColor" opacity=".12"/><circle cx="80" cy="52" r="8" fill="currentColor"/></svg>
+      <p>Thời tiết nơi bạn sống.</p>
+      <span>Thời tiết · Không khí · Dự báo</span>
+    </div>
+  </aside>
+
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="topbar-heading"><span class="status-dot" aria-hidden="true"></span><span>Weather & Air</span></div>
+      <div class="topbar-actions">
+        <div class="unit-switch" role="group" aria-label="Đơn vị nhiệt độ">
+          <button type="button" data-unit="C" aria-pressed="true" aria-label="Độ C">°C</button>
+          <button type="button" data-unit="F" aria-pressed="false" aria-label="Độ F">°F</button>
+        </div>
+        <span class="project-label">AC2010 / 2026.1</span>
+      </div>
+    </header>
+
+    <main id="main" tabindex="-1">
+      <section id="overview" aria-labelledby="page-heading" data-enter>
+        <div class="page-heading">
+          <div><p class="eyebrow" id="local-date">Thời tiết và chất lượng không khí</p><h1 id="page-heading">Thời tiết hôm nay<span class="heading-dot">.</span></h1></div>
+          <button class="button button-light" id="refresh-button" type="button" aria-label="Làm mới dữ liệu"><svg aria-hidden="true"><use href="assets/ui-icons.svg#refresh"></use></svg><span>Làm mới dữ liệu</span></button>
+        </div>
+
+        <div class="location-toolbar">
+          <form id="search-form" class="search-form" role="search" novalidate>
+            <label for="city-input">Tìm theo tên thành phố</label>
+            <div class="search-control">
+              <svg aria-hidden="true"><use href="assets/ui-icons.svg#search"></use></svg>
+              <input id="city-input" name="city" type="search" placeholder="Hà Nội, London, Tokyo…" autocomplete="off" minlength="2" maxlength="100" aria-describedby="search-feedback" aria-controls="search-results">
+              <button type="submit" id="search-button">Tìm thành phố<svg aria-hidden="true"><use href="assets/ui-icons.svg#arrow"></use></svg></button>
+            </div>
+            <p id="search-feedback" class="field-feedback" role="status" aria-live="polite" aria-atomic="true"></p>
+            <div id="search-results" class="search-results" hidden></div>
+          </form>
+          <button class="button button-location" id="location-button" type="button"><svg aria-hidden="true"><use href="assets/ui-icons.svg#location"></use></svg><span>Dùng vị trí của tôi</span></button>
+        </div>
+
+        <div id="notice" class="notice" data-type="info" data-priority="low" role="status" aria-live="polite" aria-atomic="true" hidden>
+          <svg id="notice-icon" aria-hidden="true"><use href="assets/ui-icons.svg#info"></use></svg>
+          <div class="notice-body">
+            <strong id="notice-label" class="notice-label">Thông tin</strong>
+            <p id="notice-text"></p>
+          </div>
+          <button id="retry-button" type="button" aria-label="Thử lại tải dữ liệu thời tiết" hidden>Thử lại</button>
+        </div>
+        <div class="data-meta">
+          <div class="data-meta-left">
+            <span id="connection-status" class="status-badge" data-state="reconnecting"><svg aria-hidden="true"><use href="assets/ui-icons.svg#refresh"></use></svg><span id="connection-status-text">Đang kiểm tra kết nối</span></span>
+            <span id="cache-badge" class="status-badge status-badge-cached" hidden>Bản đã lưu</span>
+            <span id="data-status">Đang kết nối dữ liệu thời tiết…</span>
+          </div>
+          <span id="city-clock">—</span>
+        </div>
+
+        <div id="dashboard" aria-busy="true">
+          <div class="overview-grid">
+            <article class="current-card panel" aria-labelledby="current-heading">
+              <div class="current-top"><div><p class="card-label">Thời tiết hiện tại</p><h2 id="current-heading">Đang tải địa điểm…</h2><p id="location-subtitle" class="location-subtitle">Dữ liệu từ Open-Meteo</p></div><span class="weather-tag" id="weather-tag">Đang cập nhật</span></div>
+              <div class="weather-main"><div class="temperature-block"><p class="current-temperature"><span id="current-temperature">—</span><span class="temperature-unit" id="current-unit">°C</span></p><p id="weather-description" class="weather-description">Chờ dữ liệu thời tiết</p><p class="feels-like">Cảm giác như <strong id="feels-like">—</strong></p></div><svg class="weather-art" role="img" aria-label="Biểu tượng điều kiện thời tiết" id="current-icon"><use href="assets/weather.svg#cloud"></use></svg></div>
+              <div class="current-bottom"><span><svg aria-hidden="true"><use href="assets/ui-icons.svg#rise"></use></svg>Bình minh <strong id="sunrise">—</strong></span><span><svg aria-hidden="true"><use href="assets/ui-icons.svg#set"></use></svg>Hoàng hôn <strong id="sunset">—</strong></span><span class="high-low" id="high-low">Cao — / Thấp —</span></div>
+            </article>
+
+            <article class="air-card panel" aria-labelledby="air-heading">
+              <div class="panel-heading"><h2 id="air-heading">Chất lượng không khí</h2><span class="subtle-pill">US AQI</span></div>
+              <div class="aqi-visual"><svg class="aqi-gauge" viewBox="0 0 240 142" role="img" aria-labelledby="aqi-gauge-title"><title id="aqi-gauge-title">Chỉ số chất lượng không khí</title><path class="gauge-track" d="M28 120 A92 92 0 0 1 212 120" pathLength="100"/><path id="aqi-arc" class="gauge-value" d="M28 120 A92 92 0 0 1 212 120" pathLength="100"/><circle id="aqi-marker" cx="28" cy="120" r="6" fill="white" stroke="currentColor" stroke-width="3"/><text id="aqi-number" x="120" y="102" text-anchor="middle">—</text><text class="gauge-unit" x="120" y="126" text-anchor="middle">Chỉ số US AQI</text></svg></div>
+              <p class="aqi-category" id="aqi-category">Đang tải không khí</p>
+              <div class="pollutants"><div><span>PM2.5 <small>µg/m³</small></span><strong id="pm25">—</strong></div><div><span>PM10 <small>µg/m³</small></span><strong id="pm10">—</strong></div></div>
+              <p class="air-note" id="air-note">AQI được cập nhật theo dữ liệu mô hình.</p>
+              <details class="aqi-explainer"><summary>Đọc thang US AQI</summary><p>0–50: Tốt · 51–100: Trung bình · 101–150: Kém với nhóm nhạy cảm · 151–200: Không lành mạnh · 201–300: Rất không lành mạnh · Trên 300: Nguy hại. Chỉ số dùng để tham khảo chất lượng không khí, không phải số đo trạm tại chỗ.</p></details>
+            </article>
+          </div>
+
+          <div class="metrics-grid">
+            <article class="metric-card panel"><span class="metric-icon humidity-icon"><svg aria-hidden="true"><use href="assets/ui-icons.svg#drop"></use></svg></span><div><h3>Độ ẩm</h3><p><strong id="humidity">—</strong><span>%</span></p></div><span class="metric-caption">Độ ẩm tương đối</span></article>
+            <article class="metric-card panel"><span class="metric-icon wind-icon"><svg aria-hidden="true"><use href="assets/ui-icons.svg#wind"></use></svg></span><div><h3>Tốc độ gió</h3><p><strong id="wind-speed">—</strong><span>km/h</span></p></div><span class="metric-caption" id="wind-direction">Hướng gió —</span></article>
+            <article class="metric-card panel"><span class="metric-icon pressure-icon"><svg aria-hidden="true"><use href="assets/ui-icons.svg#pressure"></use></svg></span><div><h3>Áp suất</h3><p><strong id="pressure">—</strong><span>hPa</span></p></div><span class="metric-caption">Tại mặt đất</span></article>
+          </div>
+        </div>
+      </section>
+
+      <section id="voice-briefing" class="panel voice-panel" aria-labelledby="voice-heading">
+        <div class="settings-header">
+          <div><p class="card-label">Nghe dự báo</p><h2 id="voice-heading">Đọc dự báo thành tiếng</h2></div>
+        </div>
+        <p class="settings-description" id="voice-help">Người đang dùng trình đọc màn hình (NVDA, VoiceOver, TalkBack) nên bấm nút &quot;Đọc dự báo&quot; thủ công thay vì bật tự đọc, để hai giọng không đè lên nhau.</p>
+        <div class="voice-actions">
+          <button type="button" id="speak-button" class="button button-big" aria-describedby="voice-help"><svg aria-hidden="true"><use href="assets/ui-icons.svg#volume"></use></svg><span>Đọc dự báo</span></button>
+          <button type="button" id="stop-button" class="button button-light">Dừng</button>
+          <button type="button" id="sonify-button" class="button button-light">Quét âm thanh 24 giờ</button>
+          <button type="button" id="sonify-sample-button" class="button button-light">Nghe chú giải mẫu</button>
+          <button type="button" id="copy-advice-button" class="button button-light">Chép lời dặn gửi người thân</button>
+        </div>
+        <p id="voice-feedback" class="settings-feedback" role="status" aria-live="polite" aria-atomic="true"></p>
+        <fieldset class="voice-profiles" id="voice-profiles">
+          <legend>Lời khuyên dành cho</legend>
+          <label class="voice-choice"><input type="radio" name="voice-profile" value="child"><span>Trẻ nhỏ <small>(dưới 12 tuổi)</small></span></label>
+          <label class="voice-choice"><input type="radio" name="voice-profile" value="adult" checked><span>Người lớn <small>(12 đến 59 tuổi)</small></span></label>
+          <label class="voice-choice"><input type="radio" name="voice-profile" value="senior"><span>Người cao tuổi <small>(từ 60 tuổi)</small></span></label>
+          <label class="voice-choice voice-sensitive"><input type="checkbox" id="voice-sensitive"><span>Nhạy cảm <small>(bệnh nền hô hấp, tim mạch hoặc đang mang thai)</small></span></label>
+        </fieldset>
+        <p class="voice-disclaimer">Các ngưỡng cảnh báo là quy ước tham khảo của ứng dụng (cấu hình trong js/config.js), không phải tiêu chuẩn y tế và không thay thế khuyến cáo của bác sĩ.</p>
+        <div class="voice-options">
+          <label class="voice-choice"><input type="checkbox" id="voice-concise"><span>Đọc rút gọn <small>(bỏ chi tiết bụi mịn và diễn biến)</small></span></label>
+          <label class="sound-switch" for="auto-speak-toggle">
+            <input type="checkbox" id="auto-speak-toggle" role="switch" aria-checked="false" aria-describedby="auto-speak-help">
+            <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+            <span class="switch-label">Tự đọc khi mở app</span>
+          </label>
+          <p class="settings-description" id="auto-speak-help">Mặc định tắt. Chỉ bật nếu bạn không dùng trình đọc màn hình; app sẽ đọc ngay sau lần chạm hoặc nhấn phím đầu tiên.</p>
+          <div class="voice-reminder">
+            <label class="sound-switch" for="reminder-toggle">
+              <input type="checkbox" id="reminder-toggle" role="switch" aria-checked="false" aria-describedby="reminder-help">
+              <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+              <span class="switch-label">Nhắc đọc khi đang mở trang</span>
+            </label>
+            <label class="time-field" for="reminder-time">Giờ nhắc <input type="time" id="reminder-time" value="07:00"></label>
+          </div>
+          <p class="settings-description" id="reminder-help">Chỉ hoạt động khi tab này còn mở. Đóng tab, máy ngủ hoặc tab chạy nền quá lâu thì sẽ không nhắc được. Đây không phải báo thức của hệ điều hành.</p>
+        </div>
+        <div id="briefing-text" class="briefing-text" tabindex="-1">Câu đọc sẽ hiện ở đây sau khi tải xong dữ liệu.</div>
+        <p class="voice-shortcuts">Phím tắt (khi không đang gõ): 1 nhiệt độ và độ ẩm, 2 không khí và bụi mịn, 3 diễn biến 12 giờ tới, 4 khung giờ đẹp nhất, 5 quét âm thanh 24 giờ. Space hoặc Esc để dừng ngay.</p>
+      </section>
+
+      <section class="chart-panel panel" id="hourly" aria-labelledby="hourly-heading">
+        <div class="section-heading"><div><p class="card-label">Theo giờ địa phương</p><h2 id="hourly-heading">Xu hướng 24 giờ tới</h2></div><div class="chart-switch" role="group" aria-label="Chọn dữ liệu biểu đồ"><button type="button" data-metric="both" aria-pressed="true">Cả hai</button><button type="button" data-metric="temperature" aria-pressed="false">Nhiệt độ</button><button type="button" data-metric="humidity" aria-pressed="false">Độ ẩm</button></div></div>
+        <div class="chart-legend"><span><i class="legend-temperature" aria-hidden="true"></i><span id="temperature-legend">Nhiệt độ (°C)</span></span><span><i class="legend-humidity" aria-hidden="true"></i>Độ ẩm (%)</span><span id="chart-timezone" class="chart-timezone">Đang chờ dữ liệu</span></div>
+        <div class="chart-container"><canvas id="hourly-chart" role="img" aria-label="Biểu đồ nhiệt độ và độ ẩm trong 24 giờ tới. Dữ liệu dạng bảng ở ngay dưới."></canvas><div id="sonify-cursor" class="sonify-cursor" hidden aria-hidden="true"></div><p id="chart-placeholder" class="chart-placeholder">Biểu đồ sẽ xuất hiện khi tải xong dữ liệu.</p></div>
+        <div class="chart-foot"><span>Di chuột hoặc chạm để xem từng giờ</span><span id="hourly-range">—</span></div>
+        <details class="hourly-table"><summary>Xem bảng số liệu 24 giờ</summary><div class="table-scroll"><table><caption id="hourly-caption">Nhiệt độ và độ ẩm theo giờ địa phương</caption><thead><tr><th scope="col">Ngày và giờ</th><th scope="col" id="table-temperature-unit">Nhiệt độ (°C)</th><th scope="col">Độ ẩm (%)</th></tr></thead><tbody id="hourly-table-body"></tbody></table></div></details>
+      </section>
+
+      <section id="forecast" class="forecast-section" aria-labelledby="forecast-heading">
+        <div class="section-heading"><div><p class="card-label">Kế hoạch cho tuần mới</p><h2 id="forecast-heading">Dự báo 7 ngày</h2></div><div class="forecast-controls"><button type="button" id="forecast-prev" aria-label="Cuộn dự báo về trước"><svg aria-hidden="true"><use href="assets/ui-icons.svg#chevron-left"></use></svg></button><button type="button" id="forecast-next" aria-label="Cuộn dự báo về sau"><svg aria-hidden="true"><use href="assets/ui-icons.svg#chevron-right"></use></svg></button></div></div>
+        <div class="forecast-rail" id="forecast-rail" tabindex="0" role="region" aria-label="Dự báo 7 ngày, vuốt hoặc dùng phím mũi tên để cuộn"><p class="empty-forecast">Đang chờ dự báo 7 ngày…</p></div>
+        <div class="forecast-key"><span><svg aria-hidden="true"><use href="assets/ui-icons.svg#drop"></use></svg>Xác suất mưa cao nhất trong ngày</span><span>Nhiệt độ cao nhất / thấp nhất</span></div>
+      </section>
+
+      <section id="notification-settings" class="panel settings-panel" aria-labelledby="settings-heading">
+        <div class="settings-header">
+          <div>
+            <p class="card-label">Hỗ trợ tiếp cận</p>
+            <h2 id="settings-heading">Cài đặt thông báo</h2>
+          </div>
+          <span id="sound-state-label" class="status-badge" data-state="off" aria-hidden="true"><svg aria-hidden="true"><use href="assets/ui-icons.svg#volume-off"></use></svg><span id="sound-state-text">Đang tắt</span></span>
+        </div>
+        <p class="settings-description" id="sound-help">Mặc định âm thanh cảnh báo tắt để tránh làm phiền. Khi bật, ứng dụng chỉ phát âm ngắn khi mất mạng, kết nối trở lại hoặc gặp lỗi API nghiêm trọng (không phát khi làm mới thông thường). Cảnh báo trực quan và trình đọc màn hình luôn hoạt động.</p>
+        <div class="settings-controls">
+          <label class="sound-switch" for="sound-toggle">
+            <input type="checkbox" id="sound-toggle" role="switch" aria-checked="false" aria-describedby="sound-help">
+            <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+            <span class="switch-label">Bật âm thanh cảnh báo</span>
+          </label>
+          <button type="button" id="test-sound-button" class="button button-light" aria-label="Kiểm tra âm thanh cảnh báo"><svg aria-hidden="true"><use href="assets/ui-icons.svg#volume"></use></svg><span>Kiểm tra âm thanh</span></button>
+        </div>
+        <p id="sound-feedback" class="settings-feedback" role="status" aria-live="polite" aria-atomic="true"></p>
+      </section>
+
+      <section id="appearance-settings" class="panel settings-panel" aria-labelledby="appearance-heading">
+        <div class="settings-header">
+          <div>
+            <p class="card-label">Giao diện</p>
+            <h2 id="appearance-heading">Màu nền thích ứng</h2>
+          </div>
+        </div>
+        <p class="settings-description" id="auto-theme-help">Nền ngoài và màu nhấn đổi nhẹ theo giờ địa phương của thành phố (ban ngày, hoàng hôn, ban đêm) và theo thời tiết. Thẻ nội dung luôn giữ nền trung tính, chữ tương phản cao. Tắt công tắc để dùng nền sáng trung tính cố định.</p>
+        <div class="settings-controls">
+          <label class="sound-switch" for="auto-theme-toggle">
+            <input type="checkbox" id="auto-theme-toggle" role="switch" aria-checked="true" aria-describedby="auto-theme-help" checked>
+            <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+            <span class="switch-label">Tự đổi màu theo thời tiết</span>
+          </label>
+        </div>
+        <p id="auto-theme-feedback" class="settings-feedback" role="status" aria-live="polite" aria-atomic="true"></p>
+      </section>
+
+      <footer class="footer"><p>Dữ liệu mô hình: <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a> · <a href="https://atmosphere.copernicus.eu/" target="_blank" rel="noopener noreferrer">CAMS</a> · Địa danh: <a href="https://www.geonames.org/" target="_blank" rel="noopener noreferrer">GeoNames</a></p><p>Tự làm mới mỗi 10 phút khi mở trang</p></footer>
+    </main>
+  </div>
+  <noscript><p class="noscript-message">Bật JavaScript trong trình duyệt để tải thời tiết, AQI và biểu đồ.</p></noscript>
+</body>
+</html>
